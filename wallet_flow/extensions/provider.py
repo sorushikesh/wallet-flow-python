@@ -12,6 +12,7 @@ def init_app(app: Flask) -> None:
         app.config["PROVIDER_USERNAME"],
         app.config["PROVIDER_PASSWORD"],
         app.config.get("PROVIDER_HTTP_CLIENT"),
+        slow_call_ms=app.config["PROVIDER_SLOW_CALL_MS"],
     )
 
 

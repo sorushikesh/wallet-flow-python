@@ -48,6 +48,8 @@ curl -s -X POST localhost:5000/api/transfers -H "Content-Type: application/json"
 
 To change the settings, copy `.env` to `.env`. It has `APP_ENV`, the provider URL and login, and the MongoDB URI and database name.
 
+Logs go to stderr, one line per request plus transfers, ledger resets and provider failures, each tagged with the request id. The response carries the same id in `X-Request-ID` (a caller's own `X-Request-ID` is kept). Set `LOG_LEVEL=DEBUG` to also log every provider call with its result. Provider errors are logged with the start of the provider's reply, and calls slower than `PROVIDER_SLOW_CALL_MS` (default 2000) as warnings. Provider passwords and tokens are never logged.
+
 ## API
 
 | Method and path | Does |

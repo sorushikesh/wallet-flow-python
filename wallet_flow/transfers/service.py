@@ -1,5 +1,6 @@
 """Transfer use cases: quote, send, get and list. No Flask here, so it is easy to test and reuse."""
 
+import logging
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -13,6 +14,8 @@ from wallet_flow.core.money import as_text, usd
 from wallet_flow.transfers.repository import TransferRepository
 from wallet_flow.transfers.schemas import TransferRequest
 from wallet_flow.wallet.repository import BalanceRepository
+
+log = logging.getLogger(__name__)
 
 
 class TransferService:
@@ -41,6 +44,16 @@ class TransferService:
         balances = self._balances.all()
         balances_after = {currency: balances.get(currency, Decimal(0)) - cost for currency, cost in costs.items()}
         rates = self._provider.exchange_rates()
+        enough_funds = all(amount >= 0 for amount in balances_after.values())
+        log.debug(
+            "Quoted %s %s to %s: fee %s %s, enough funds: %s",
+            as_text(request.amount),
+            request.currency,
+            request.to_address,
+            as_text(fee),
+            fee_currency,
+            enough_funds,
+        )
 
         return {
             "to_address": request.to_address,
@@ -52,18 +65,24 @@ class TransferService:
             "usd_amount": usd(request.amount, rates.get(request.currency)),
             "usd_fee": usd(fee, rates.get(fee_currency)),
             "balances_after": balances_after,
-            "enough_funds": all(amount >= 0 for amount in balances_after.values()),
+            "enough_funds": enough_funds,
         }
 
     def send(self, request: TransferRequest) -> dict[str, Any]:
         quote = self.quote(request)
         if not quote["enough_funds"]:
             short = [f"{c}: short by {as_text(-amount)}" for c, amount in quote["balances_after"].items() if amount < 0]
+            log.info("Transfer of %s %s refused: %s", as_text(request.amount), request.currency, "; ".join(short))
             raise InsufficientFundsError("Not enough funds for this transfer and its fee", short)
 
+        log.info("Sending %s %s to %s", as_text(request.amount), request.currency, request.to_address)
         reply = self._provider.send(request.to_address, request.amount, request.currency)
         for currency, amount in quote["balances_after"].items():
             self._balances.set(currency, amount)
+        log.debug(
+            "Balances after transfer: %s",
+            ", ".join(f"{as_text(amount)} {currency}" for currency, amount in quote["balances_after"].items()),
+        )
 
         # The provider's reply is a fixed sample, so the ledger records our own request values.
         transfer = {
@@ -81,6 +100,13 @@ class TransferService:
             "created_at": datetime.now(UTC),
         }
         self._transfers.add(transfer)
+        log.info(
+            "Transfer %s completed (provider id %s, fee %s %s)",
+            transfer["_id"],
+            transfer["provider_id"],
+            as_text(quote["fee"]),
+            quote["fee_currency"],
+        )
         return self.get(transfer["_id"])
 
     def get(self, transfer_id: str) -> dict[str, Any]:
@@ -90,4 +116,5 @@ class TransferService:
         return transfer
 
     def list_recent(self, limit: int = 20) -> list[dict[str, Any]]:
+        log.debug("Listing up to %d recent transfers", limit)
         return self._transfers.list_recent(limit)

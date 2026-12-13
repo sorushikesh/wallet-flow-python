@@ -7,6 +7,7 @@ from flask import Flask
 
 from wallet_flow.config import get_config
 from wallet_flow.core.error_handlers import register_error_handlers
+from wallet_flow.core.logs import init_logging
 from wallet_flow.extensions import init_extensions
 
 
@@ -23,6 +24,7 @@ def create_app(config_name: str | None = None, overrides: Mapping[str, Any] | No
     if overrides:
         app.config.from_mapping(overrides)
 
+    init_logging(app)
     init_extensions(app)
     register_error_handlers(app)
     register_blueprints(app)

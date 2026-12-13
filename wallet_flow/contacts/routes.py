@@ -1,5 +1,7 @@
 """HTTP endpoints for contacts."""
 
+import logging
+
 from flask import abort, request
 
 from wallet_flow.contacts import bp
@@ -8,6 +10,8 @@ from wallet_flow.contacts.schemas import ContactRequest
 from wallet_flow.core.addresses import check_address
 from wallet_flow.core.exceptions import NotFoundError
 from wallet_flow.extensions import get_db
+
+log = logging.getLogger(__name__)
 
 
 def _contacts() -> ContactRepository:
@@ -23,7 +27,8 @@ def list_contacts():
 def save_contact():
     try:
         contact = ContactRequest.from_dict(request.get_json())
-    except (KeyError, TypeError, AttributeError):
+    except (KeyError, TypeError, AttributeError) as exc:
+        log.info("Contact refused: unreadable body (%s: %s)", type(exc).__name__, exc)
         abort(400, "Invalid contact body")
     check_address(contact.currency, contact.address)
     return _contacts().save(contact.name, contact.address, contact.currency), 201
