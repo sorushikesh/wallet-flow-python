@@ -1,0 +1,233 @@
+# =============================================================================
+# agentic-ai-python: uv workspace (packages/*)
+# Commit: uv.lock, .python-version, pyproject.toml, .env.example
+# =============================================================================
+
+### Secrets & environment ###
+.env
+.env
+!.env
+!.env.sample
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials.json
+service-account*.json
+.netrc
+.pypirc
+*.pyc
+
+# Postman: collections are shared, environments and globals hold tokens
+*.postman_environment.json
+*.postman_globals.json
+
+### Python ###
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Packaging / build
+.Python
+build/
+dist/
+sdist/
+wheels/
+share/python-wheels/
+*.egg-info/
+*.egg
+.eggs/
+eggs/
+develop-eggs/
+.installed.cfg
+MANIFEST
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Virtual environments (uv creates .venv)
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+__pypackages__/
+.pdm-python
+.pdm-build/
+
+# Tests & coverage
+.pytest_cache/
+.hypothesis/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+coverage.json
+htmlcov/
+nosetests.xml
+junit*.xml
+*.cover
+*.py,cover
+.test-results/
+
+# Linters & type checkers
+.ruff_cache/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+.pyright/
+cython_debug/
+
+# Jupyter / IPython
+.ipynb_checkpoints/
+profile_default/
+ipython_config.py
+
+# Docs builds
+site/
+docs/_build/
+
+### Web frameworks (Flask / FastAPI) ###
+# Flask instance folder: per-deployment config and local data (instance/config.py, SQLite)
+instance/
+# .flaskenv holds public FLASK_* settings and IS committed; secrets go in .env (ignored above)
+.webassets-cache
+flask_session/
+# Compiled translations (Flask-Babel); the .po sources are committed
+*.mo
+# Celery
+celerybeat-schedule
+celerybeat-schedule.*
+celerybeat.pid
+# User uploads stored on local disk
+uploads/
+media/
+
+### AI / LLM / ML ###
+# Local vector stores and indexes
+chroma_db/
+.chroma/
+*.faiss
+*.index
+lancedb/
+.lancedb/
+qdrant_storage/
+
+# Model weights and fine-tuning outputs
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.onnx
+*.gguf
+checkpoints/
+models/cache/
+
+# Experiment tracking & caches
+mlruns/
+wandb/
+runs/
+lightning_logs/
+.langchain.db
+.langgraph_api/
+.cache/
+.huggingface/
+
+# Eval tools
+.deepeval/
+.deepeval_telemetry.txt
+.promptfoo/
+
+### Databases & local data ###
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+dump/
+mongo-data/
+data/db/
+
+### Docker ###
+docker-compose.override.yml
+.docker/
+
+### AWS CDK / Terraform ###
+cdk.out/
+.cdk.staging/
+.terraform/
+*.tfstate
+*.tfstate.*
+
+### Logs & temp ###
+*.log
+logs/
+*.tmp
+*.temp
+*.bak
+*.backup
+*.orig
+*.rej
+tmp/
+temp/
+
+### Archives ###
+*.zip
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+
+### Node (frontend tooling, if any) ###
+node_modules/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+### IDEs & editors ###
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+.vscode-test/
+*.code-workspace
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~
+.netrwhist
+
+# Claude Code local settings (shared .claude/settings.json stays committed)
+.claude/settings.local.json
+
+### OS ###
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Linux
+.directory
+.Trash-*

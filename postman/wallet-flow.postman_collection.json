@@ -1,0 +1,286 @@
+{
+  "info": {
+    "name": "wallet-flow-python",
+    "description": "Requests for the wallet-flow-python API. Run it top to bottom: \"Setup / Seed wallet\" resets the ledger first. Change `baseUrl` if the app runs on another port.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:5000" },
+    { "key": "raviAddress", "value": "0xa4c123b1612dd272d1371c17149d439536b3216f" },
+    { "key": "meeraAddress", "value": "bc1qkpak28lrdjg0eel92ue3gm36kcwf9tfwwqltsj" },
+    { "key": "transferId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Setup",
+      "item": [
+        {
+          "name": "Seed wallet",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"balances\": {\n    \"BTC\": \"100.25\",\n    \"ETH\": \"20\"\n  },\n  \"contacts\": [\n    { \"name\": \"Ravi\", \"address\": \"{{raviAddress}}\", \"currency\": \"ETH\" },\n    { \"name\": \"Meera\", \"address\": \"{{meeraAddress}}\", \"currency\": \"BTC\" },\n    { \"name\": \"Corner Cafe\", \"address\": \"0xdaeeb975729fae923d5a4fd12aabfe228f219e9c\", \"currency\": \"ETH\" }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/dev/seed",
+            "description": "Clears balances, contacts and transfers, then loads this body. Not available when APP_ENV=production."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 with 2 balances and 3 contacts', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json()).to.eql({ balances: 2, contacts: 3, transfers: 0 });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Wallet",
+      "item": [
+        {
+          "name": "Get wallet",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/wallet" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 with balances and total', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.balances).to.be.an('array');",
+                  "    pm.expect(body.total_usd).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get rates",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/wallet/rates" },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('200', () => pm.response.to.have.status(200));"] }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Contacts",
+      "item": [
+        {
+          "name": "List contacts",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/contacts" },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('200', () => pm.response.to.have.status(200));"] }
+            }
+          ]
+        },
+        {
+          "name": "Save contact",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Asha\",\n  \"address\": \"{{raviAddress}}\",\n  \"currency\": \"ETH\"\n}"
+            },
+            "url": "{{baseUrl}}/api/contacts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('201', () => pm.response.to.have.status(201));"] }
+            }
+          ]
+        },
+        {
+          "name": "Delete contact",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/contacts/Asha" },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('204', () => pm.response.to.have.status(204));"] }
+            }
+          ]
+        },
+        {
+          "name": "Save contact - bad address (422)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bad\",\n  \"address\": \"bc1short\",\n  \"currency\": \"BTC\"\n}"
+            },
+            "url": "{{baseUrl}}/api/contacts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('422', () => pm.response.to.have.status(422));"] }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Transfers",
+      "item": [
+        {
+          "name": "Quote transfer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to_address\": \"{{raviAddress}}\",\n  \"amount\": \"0.2\",\n  \"currency\": \"ETH\"\n}"
+            },
+            "url": "{{baseUrl}}/api/transfers/quote"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 with enough funds', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().enough_funds).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send transfer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to_address\": \"{{raviAddress}}\",\n  \"amount\": \"0.2\",\n  \"currency\": \"ETH\",\n  \"note\": \"Dinner\"\n}"
+            },
+            "url": "{{baseUrl}}/api/transfers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 COMPLETED', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(pm.response.json().status).to.eql('COMPLETED');",
+                  "});",
+                  "pm.collectionVariables.set('transferId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List transfers",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers?limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers"],
+              "query": [{ "key": "limit", "value": "20" }]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('200', () => pm.response.to.have.status(200));"] }
+            }
+          ]
+        },
+        {
+          "name": "Get transfer",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/transfers/{{transferId}}" },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('200', () => pm.response.to.have.status(200));"] }
+            }
+          ]
+        },
+        {
+          "name": "Send transfer - not enough funds (422)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to_address\": \"{{meeraAddress}}\",\n  \"amount\": \"150\",\n  \"currency\": \"BTC\"\n}"
+            },
+            "url": "{{baseUrl}}/api/transfers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('422', () => pm.response.to.have.status(422));"] }
+            }
+          ]
+        },
+        {
+          "name": "Send transfer - unsupported coin (422)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to_address\": \"{{raviAddress}}\",\n  \"amount\": \"1\",\n  \"currency\": \"DOGE\"\n}"
+            },
+            "url": "{{baseUrl}}/api/transfers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('422', () => pm.response.to.have.status(422));"] }
+            }
+          ]
+        },
+        {
+          "name": "Send transfer - bad body (400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": \"abc\"\n}" },
+            "url": "{{baseUrl}}/api/transfers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('400', () => pm.response.to.have.status(400));"] }
+            }
+          ]
+        },
+        {
+          "name": "Get transfer - unknown id (404)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/transfers/nope" },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('404', () => pm.response.to.have.status(404));"] }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

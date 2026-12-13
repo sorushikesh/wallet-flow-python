@@ -1,0 +1,2 @@
+FLASK_APP=wallet_flow
+FLASK_DEBUG=1
